@@ -1,0 +1,134 @@
+class DialogForm extends HTMLElement{
+    constructor() {
+        super();
+        this.attachShadow({ mode: "open" });
+
+        // 初始化自定义的 validity 对象
+
+    }
+    initComponent(){
+        //关闭
+        $(this.shadowRoot.querySelector('#closeDialog')).on("click",()=>this.dialog.open=false);
+
+        const slot = this.shadowRoot.querySelector('slot');
+
+        const assignedNodes = slot.assignedNodes().filter((node) => node.nodeType === Node.ELEMENT_NODE);
+
+        // 假设插槽中只有一个表单
+        this.editor = $(assignedNodes).filter('form');
+
+
+        $(this.shadowRoot.querySelector('#save')).on("click", () => {
+            if (this.closeOnSave) {
+                this.dialog.open = false;
+            }
+            //
+            if (!this.editor || this.editor.length <= 0) return;
+            $.form.submit(this.editor);
+        });
+        //文件上传
+
+        if (this.editor.length <= 0) return;
+        //表单提交
+        $.form.submit(this.editor,(data)=>{
+            if (!this.submitFn || !this.submitUri){
+                return;
+            }
+
+            $.request.postForm(this.submitUri, data,  (response) => {
+                if (response.code === 200) {
+                    $.toaster.success(response.msg);
+                    this.dialog.open = false;
+                    this.submitFn(data,response);
+                } else {
+                    $.toaster.error(response.msg);
+                }
+            });
+        }, (data) => {
+            if (this.beforeSubmit) {
+                return this.beforeSubmit(data);
+            }
+            return true;
+        });
+    }
+    connectedCallback() {
+        let title = this.getAttribute("label") || "编辑";
+        let saveName = this.getAttribute("saveName") || "保存";
+        this.closeOnSave = this.getAttribute("closeOnSave") != null;
+        this.shadowRoot.innerHTML = `<style>
+mdui-dialog.editorPanel::part(panel){
+  width: 95%;
+    max-width: 800px;
+}
+mdui-dialog.editorPanel::part(body){
+    overflow-x: hidden;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(var(--mdui-color-on-background) / 0.5) rgba(var(--mdui-color-background) / 0.5);
+     padding: var(--nova-padding);
+    margin-top: 3rem!important;
+}
+
+.row:before,.row:after{content:"";display:block;clear:both}
+.col-space16{margin:-0.5rem}.col-space16>*{padding:.5rem}
+.ml-4{
+margin-left: 1rem;
+}
+.mr-4{
+margin-right: 1rem;
+}
+.mt-2{
+margin-top: 1rem;
+}
+mdui-dialog{
+padding-left: 0!important;
+padding-right: 0!important;
+}
+</style> <mdui-dialog  id="editorPanel" class="editorPanel">
+ <mdui-top-app-bar slot="header" class="ml-4 mr-4 mt-2">
+            <mdui-top-app-bar-title>${title}</mdui-top-app-bar-title>
+            <mdui-button-icon icon="close" id="closeDialog"></mdui-button-icon>
+        </mdui-top-app-bar>  
+<slot ></slot>
+<mdui-button slot="action" form="#editorForm" type="submit" id="save">${saveName}</mdui-button>
+</mdui-dialog>`;
+        this.dialog = this.shadowRoot.querySelector('#editorPanel');
+        $.loader([
+            "Form",
+          //  "FileUpload",
+        ], () => {
+            this.initComponent();
+        });
+
+    }
+
+    submit(uri, fn, beforeSubmit) {
+        this.submitFn = fn;
+        this.submitUri = uri;
+        this.beforeSubmit = beforeSubmit;
+        return this;
+    }
+
+    setValue(data){
+        if (this.editor){
+            $.form.val(this.editor,data);
+        }
+    }
+    open(){
+        this.dialog.open = true;
+        if (this.editor && this.editor.length > 0) {
+            $.form.reset(this.editor);
+        }
+        return this;
+    }
+
+    close(){
+        this.dialog.open = false;
+    }
+    toggle(){
+        if (this.editor && this.editor.length > 0) {
+            $.form.reset(this.editor);
+        }
+        this.dialog.open = !this.dialog.open;
+    }
+}
+customElements.define('mdui-dialog-form', DialogForm);
