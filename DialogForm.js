@@ -32,6 +32,9 @@ class DialogForm extends HTMLElement{
         //表单提交
         $.form.submit(this.editor,(data)=>{
             if (!this.submitFn || !this.submitUri){
+                if (this.beforeSubmit) {
+                     this.beforeSubmit(data);
+                }
                 return;
             }
 
