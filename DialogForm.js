@@ -54,6 +54,13 @@ class DialogForm extends HTMLElement{
             return true;
         });
     }
+
+    setLabel(value){
+        this.dialog.querySelector("mdui-top-app-bar-title").innerText = value;
+    }
+    removeBtn(){
+        this.shadowRoot.querySelector("#save").style.display = "none";
+    }
     connectedCallback() {
         let title = this.getAttribute("label") || "编辑";
         let saveName = this.getAttribute("saveName") || "保存";
