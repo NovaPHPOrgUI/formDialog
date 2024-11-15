@@ -84,7 +84,6 @@ class DialogForm extends HTMLElement{
         this.loading = this.hasAttribute("loading");
         this.closeOnSave = this.getAttribute("closeOnSave") != null;
         this.shadowRoot.innerHTML = `<style>
-${this.loading ? `@import "/static/framework/utils/Loading.css";` : ""}
 mdui-dialog.editorPanel::part(panel){
   width: 95%;
     max-width: 800px;
