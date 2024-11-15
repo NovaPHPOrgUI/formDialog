@@ -14,7 +14,7 @@ class DialogForm extends HTMLElement{
 
         const assignedNodes = slot.assignedNodes().filter((node) => node.nodeType === Node.ELEMENT_NODE);
 
-        const loading = this.hasAttribute("loading");
+
 
         // 假设插槽中只有一个表单
         this.editor = $(assignedNodes).filter('form');
@@ -41,11 +41,11 @@ class DialogForm extends HTMLElement{
             }
 
             let load  = null;
-            if (loading){
-                load = new Loading(this.shadowRoot)
+            if (this.loading) {
+                load = new Loading(document.body, "数据导入中...");
+                this.style.opacity = '0';
                 load.show();
             }
-
             $.request.postForm(this.submitUri, data,  (response) => {
                 if (response.code === 200) {
                     $.toaster.success(response.msg);
@@ -55,10 +55,12 @@ class DialogForm extends HTMLElement{
                     $.toaster.error(response.msg);
                 }
                 if (load){
+                    this.style.opacity = '1';
                     load.close();
                 }
             },()=>{
                 if (load){
+                    this.style.opacity = '1';
                     load.close();
                 }
             });
@@ -79,8 +81,10 @@ class DialogForm extends HTMLElement{
     connectedCallback() {
         let title = this.getAttribute("label") || "编辑";
         let saveName = this.getAttribute("saveName") || "保存";
+        this.loading = this.hasAttribute("loading");
         this.closeOnSave = this.getAttribute("closeOnSave") != null;
         this.shadowRoot.innerHTML = `<style>
+${this.loading ? `@import "/static/framework/utils/Loading.css";` : ""}
 mdui-dialog.editorPanel::part(panel){
   width: 95%;
     max-width: 800px;
