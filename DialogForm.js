@@ -14,6 +14,8 @@ class DialogForm extends HTMLElement{
 
         const assignedNodes = slot.assignedNodes().filter((node) => node.nodeType === Node.ELEMENT_NODE);
 
+        const loading = this.hasAttribute("loading");
+
         // 假设插槽中只有一个表单
         this.editor = $(assignedNodes).filter('form');
 
@@ -38,6 +40,12 @@ class DialogForm extends HTMLElement{
                 return;
             }
 
+            let load  = null;
+            if (loading){
+                load = new Loading(this.shadowRoot)
+                load.show();
+            }
+
             $.request.postForm(this.submitUri, data,  (response) => {
                 if (response.code === 200) {
                     $.toaster.success(response.msg);
@@ -45,6 +53,13 @@ class DialogForm extends HTMLElement{
                     this.submitFn(data,response);
                 } else {
                     $.toaster.error(response.msg);
+                }
+                if (load){
+                    load.close();
+                }
+            },()=>{
+                if (load){
+                    load.close();
                 }
             });
         }, (data) => {
