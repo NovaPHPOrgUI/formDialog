@@ -25,7 +25,12 @@ class DialogForm extends HTMLElement{
                 this.dialog.open = false;
             }
             //
-            if (!this.editor || this.editor.length <= 0) return;
+            if (!this.editor || this.editor.length <= 0) {
+                if (this.beforeSubmit) {
+                    this.beforeSubmit();
+                }
+                return;
+            }
             $.form.submit(this.editor);
         });
         //文件上传
