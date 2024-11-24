@@ -83,6 +83,10 @@ class DialogForm extends HTMLElement{
     removeBtn(){
         this.shadowRoot.querySelector("#save").style.display = "none";
     }
+
+    addBtn() {
+        this.shadowRoot.querySelector("#save").style.display = "block";
+    }
     connectedCallback() {
         let title = this.getAttribute("label") || "编辑";
         let saveName = this.getAttribute("saveName") || "保存";
