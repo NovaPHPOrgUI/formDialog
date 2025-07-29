@@ -158,9 +158,9 @@ padding-right: 0!important;
             $.form.val(this.editor,data);
         }
     }
-    open(){
+    open(reset){
         this.dialog.open = true;
-        if (this.editor && this.editor.length > 0) {
+        if (this.editor && this.editor.length > 0 && reset) {
             $.form.reset(this.editor);
         }
         return this;
