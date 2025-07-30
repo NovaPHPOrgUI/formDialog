@@ -99,11 +99,19 @@ class DialogForm extends HTMLElement{
         let title = this.getAttribute("label") || "编辑";
         let saveName = this.getAttribute("saveName") || "保存";
         this.loading = this.hasAttribute("loading");
+        this.fullscreen = this.hasAttribute("fullscreen");
         this.closeOnSave = this.getAttribute("closeOnSave") != null;
         this.shadowRoot.innerHTML = `<style>
 mdui-dialog.editorPanel::part(panel){
   width: 95%;
     max-width: 800px;
+}
+mdui-dialog.editorPanel[fullscreen]::part(panel){
+  width: 100%;
+    max-width: 100%;
+}
+mdui-dialog.editorPanel[fullscreen]::part(body){
+  height: 100%;
 }
 mdui-dialog.editorPanel::part(body){
     overflow-x: hidden;
@@ -128,12 +136,12 @@ mdui-dialog{
 padding-left: 0!important;
 padding-right: 0!important;
 }
-</style> <mdui-dialog  id="editorPanel" class="editorPanel">
+</style> <mdui-dialog  id="editorPanel" class="editorPanel" ${this.fullscreen? 'fullscreen' : ''}>
  <mdui-top-app-bar slot="header" class="ml-4 mr-4 mt-2">
             <mdui-top-app-bar-title>${title}</mdui-top-app-bar-title>
             <mdui-button-icon icon="close" id="closeDialog"></mdui-button-icon>
         </mdui-top-app-bar>  
-<slot ></slot>
+<slot style="min-height: 50vh;height: ${this.fullscreen? '100%' : ''}"></slot>
 <mdui-button slot="action" form="#editorForm" type="submit" id="save">${saveName}</mdui-button>
 </mdui-dialog>`;
         this.dialog = this.shadowRoot.querySelector('#editorPanel');
