@@ -39,49 +39,52 @@ class DialogForm extends HTMLElement{
                 }
                 return;
             }
-            $.form.submit(this.editor);
+            this.editor.trigger('submit');
         });
         //文件上传
 
         if (this.editor.length <= 0) return;
         //表单提交
-        $.form.submit(this.editor,(data)=>{
-            if (!this.submitFn || !this.submitUri){
+        $.form.submit(this.editor,{
+            beforeSubmit: (data) => {
                 if (this.beforeSubmit) {
-                     this.beforeSubmit(data);
+                    return this.beforeSubmit(data);
                 }
-                return;
-            }
+                return true;
+            },
+            callback: (data) => {
+                if (!this.submitFn || !this.submitUri){
+                    if (this.beforeSubmit) {
+                        this.beforeSubmit(data);
+                    }
+                    return;
+                }
 
-            let load  = null;
-            if (this.loading) {
-                load = new Loading(document.body, "数据导入中...");
-                this.style.opacity = '0';
-                load.show();
+                let load  = null;
+                if (this.loading) {
+                    load = new Loading(document.body, "数据导入中...");
+                    this.style.opacity = '0';
+                    load.show();
+                }
+                $.request.postForm(this.submitUri, data,  (response) => {
+                    if (response.code === 200) {
+                        $.toaster.success(response.msg);
+                        this.dialog.open = false;
+                        this.submitFn(data,response);
+                    } else {
+                        $.toaster.error(response.msg);
+                    }
+                    if (load){
+                        this.style.opacity = '1';
+                        load.close();
+                    }
+                },()=>{
+                    if (load){
+                        this.style.opacity = '1';
+                        load.close();
+                    }
+                });
             }
-            $.request.postForm(this.submitUri, data,  (response) => {
-                if (response.code === 200) {
-                    $.toaster.success(response.msg);
-                    this.dialog.open = false;
-                    this.submitFn(data,response);
-                } else {
-                    $.toaster.error(response.msg);
-                }
-                if (load){
-                    this.style.opacity = '1';
-                    load.close();
-                }
-            },()=>{
-                if (load){
-                    this.style.opacity = '1';
-                    load.close();
-                }
-            });
-        }, (data) => {
-            if (this.beforeSubmit) {
-                return this.beforeSubmit(data);
-            }
-            return true;
         });
     }
 
