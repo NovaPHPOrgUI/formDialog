@@ -53,12 +53,7 @@ class DialogForm extends HTMLElement{
                 return true;
             },
             callback: (data) => {
-                if (!this.submitFn || !this.submitUri){
-                    if (this.beforeSubmit) {
-                        this.beforeSubmit(data);
-                    }
-                    return;
-                }
+               
 
                 let load  = null;
                 if (this.loading) {
