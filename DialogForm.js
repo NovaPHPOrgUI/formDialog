@@ -55,6 +55,11 @@ class DialogForm extends HTMLElement{
             callback: (data) => {
                
 
+                if (this.submitUri == null){
+                    this.submitFn(data);
+                    return
+                }
+
                 let load  = null;
                 if (this.loading) {
                     load = new Loading(document.body, "数据导入中...");
