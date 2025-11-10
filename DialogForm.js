@@ -60,11 +60,9 @@ class DialogForm extends HTMLElement{
                     return
                 }
 
-                let load  = null;
                 if (this.loading) {
-                    load = new Loading(document.body, "数据导入中...");
                     this.style.opacity = '0';
-                    load.show();
+                    $(this.shadowRoot).showLoading();
                 }
                 $.request.postForm(this.submitUri, data,  (response) => {
                     if (response.code === 200) {
@@ -74,14 +72,14 @@ class DialogForm extends HTMLElement{
                     } else {
                         $.toaster.error(response.msg);
                     }
-                    if (load){
+                    if (this.loading){
                         this.style.opacity = '1';
-                        load.close();
+                        $(this.shadowRoot).closeLoading();
                     }
                 },()=>{
-                    if (load){
+                    if (this.loading){
                         this.style.opacity = '1';
-                        load.close();
+                        $(this.shadowRoot).closeLoading();
                     }
                 });
             }
