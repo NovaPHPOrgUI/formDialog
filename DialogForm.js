@@ -146,12 +146,7 @@ padding-right: 0!important;
 <mdui-button slot="action" form="#editorForm" type="submit" id="save">${saveName}</mdui-button>
 </mdui-dialog>`;
         this.dialog = this.shadowRoot.querySelector('#editorPanel');
-        $.loader([
-            "Form",
-          //  "FileUpload",
-        ], () => {
-            this.initComponent();
-        });
+        this.initComponent();
 
     }
 
