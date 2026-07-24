@@ -10,42 +10,45 @@ class DialogForm extends HTMLElement{
     constructor() {
         super();
         this.attachShadow({ mode: "open" });
-
-        // 初始化自定义的 validity 对象
-
+        this.editor = null;
+        this._boundForm = null;
+        this._pendingValue = null;
+        this._chromeReady = false;
     }
-    initComponent(){
-        //关闭
-        $(this.shadowRoot.querySelector('#closeDialog')).on("click",()=>this.dialog.open=false);
 
+    /** 从 slot 取 form；parser 可能让 children 晚于 connectedCallback 到位 */
+    findForm() {
         const slot = this.shadowRoot.querySelector('slot');
+        if (!slot) return null;
+        for (const node of slot.assignedElements()) {
+            if (node.matches('form')) return node;
+            const nested = node.querySelector('form');
+            if (nested) return nested;
+        }
+        return null;
+    }
 
-        const assignedNodes = slot.assignedNodes().filter((node) => node.nodeType === Node.ELEMENT_NODE);
+    /** 解析 form 并绑定 submit；同一 form 只绑一次 */
+    resolveEditor() {
+        const form = this.findForm();
+        if (!form) {
+            this.editor = null;
+            return null;
+        }
+        this.editor = $(form);
+        if (this._boundForm === form) {
+            return this.editor;
+        }
+        if (this._boundForm) {
+            $(this._boundForm).off('submit');
+        }
+        this._boundForm = form;
+        this.bindSubmit();
+        return this.editor;
+    }
 
-
-
-        // 假设插槽中只有一个表单
-        this.editor = $(assignedNodes).filter('form');
-
-
-        $(this.shadowRoot.querySelector('#save')).on("click", () => {
-            if (this.closeOnSave) {
-                this.dialog.open = false;
-            }
-            //
-            if (!this.editor || this.editor.length <= 0) {
-                if (this.beforeSubmit) {
-                    this.beforeSubmit();
-                }
-                return;
-            }
-            this.editor.trigger('submit');
-        });
-        //文件上传
-
-        if (this.editor.length <= 0) return;
-        //表单提交
-        $.form.submit(this.editor,{
+    bindSubmit() {
+        $.form.submit(this.editor, {
             beforeSubmit: (data) => {
                 if (this.beforeSubmit) {
                     return this.beforeSubmit(data);
@@ -53,11 +56,9 @@ class DialogForm extends HTMLElement{
                 return true;
             },
             callback: (data) => {
-               
-
                 if (this.submitUri == null){
                     this.submitFn(data);
-                    return
+                    return;
                 }
 
                 if (this.loading) {
@@ -86,6 +87,37 @@ class DialogForm extends HTMLElement{
         });
     }
 
+    applyPendingValue() {
+        if (this._pendingValue == null || !this.editor) return;
+        $.form.val(this.editor, this._pendingValue);
+        this._pendingValue = null;
+    }
+
+    initChrome(){
+        $(this.shadowRoot.querySelector('#closeDialog')).on("click", () => {
+            this.dialog.open = false;
+        });
+
+        $(this.shadowRoot.querySelector('#save')).on("click", () => {
+            if (this.closeOnSave) {
+                this.dialog.open = false;
+            }
+            const editor = this.resolveEditor();
+            if (!editor || editor.length <= 0) {
+                if (this.beforeSubmit) {
+                    this.beforeSubmit();
+                }
+                return;
+            }
+            editor.trigger('submit');
+        });
+
+        this.shadowRoot.querySelector('slot').addEventListener('slotchange', () => {
+            this.resolveEditor();
+            this.applyPendingValue();
+        });
+    }
+
     setLabel(value){
         this.dialog.querySelector("mdui-top-app-bar-title").innerText = value;
     }
@@ -97,6 +129,12 @@ class DialogForm extends HTMLElement{
         this.shadowRoot.querySelector("#save").style.display = "block";
     }
     connectedCallback() {
+        if (this._chromeReady) {
+            this.resolveEditor();
+            this.applyPendingValue();
+            return;
+        }
+
         let title = this.getAttribute("label") || "编辑";
         let saveName = this.getAttribute("saveName") || "保存";
         this.loading = this.hasAttribute("loading");
@@ -146,8 +184,11 @@ padding-right: 0!important;
 <mdui-button slot="action" form="#editorForm" type="submit" id="save">${saveName}</mdui-button>
 </mdui-dialog>`;
         this.dialog = this.shadowRoot.querySelector('#editorPanel');
-        this.initComponent();
-
+        this.initChrome();
+        this._chromeReady = true;
+        // children 已到位则立刻绑；否则等 slotchange
+        this.resolveEditor();
+        this.applyPendingValue();
     }
 
     submit(uri, fn, beforeSubmit) {
@@ -158,14 +199,19 @@ padding-right: 0!important;
     }
 
     setValue(data){
-        if (this.editor){
-            $.form.val(this.editor,data);
+        const editor = this.resolveEditor();
+        if (editor && editor.length) {
+            $.form.val(editor, data);
+            this._pendingValue = null;
+            return;
         }
+        this._pendingValue = data;
     }
     open(reset){
         this.dialog.open = true;
-        if (this.editor && this.editor.length > 0 && reset) {
-            $.form.reset(this.editor);
+        const editor = this.resolveEditor();
+        if (editor && editor.length > 0 && reset) {
+            $.form.reset(editor);
         }
         return this;
     }
@@ -174,8 +220,9 @@ padding-right: 0!important;
         this.dialog.open = false;
     }
     toggle(){
-        if (this.editor && this.editor.length > 0) {
-            $.form.reset(this.editor);
+        const editor = this.resolveEditor();
+        if (editor && editor.length > 0) {
+            $.form.reset(editor);
         }
         this.dialog.open = !this.dialog.open;
     }
