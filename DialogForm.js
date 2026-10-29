@@ -50,6 +50,7 @@ class DialogForm extends HTMLElement{
     bindSubmit() {
         $.form.submit(this.editor, {
             beforeSubmit: (data) => {
+                if (this._submitting) return false;
                 if (this.beforeSubmit) {
                     return this.beforeSubmit(data);
                 }
@@ -61,28 +62,25 @@ class DialogForm extends HTMLElement{
                     return;
                 }
 
-                if (this.loading) {
-                    this.style.opacity = '0';
-                    $(this.shadowRoot).showLoading();
-                }
+                this._submitting = true;
+                const save = this.shadowRoot.querySelector('#save');
+                save.disabled = true;
+                save.loading = true;
+                const finish = () => {
+                    this._submitting = false;
+                    save.disabled = false;
+                    save.loading = false;
+                };
                 $.request.postForm(this.submitUri, data,  (response) => {
+                    finish();
                     if (response.code === 200) {
                         $.toaster.success(response.msg);
                         this.dialog.open = false;
                         this.submitFn(data,response);
                     } else {
-                        $.toaster.error(response.msg);
+                        $.toaster.error(response.msg || '保存失败');
                     }
-                    if (this.loading){
-                        this.style.opacity = '1';
-                        $(this.shadowRoot).closeLoading();
-                    }
-                },()=>{
-                    if (this.loading){
-                        this.style.opacity = '1';
-                        $(this.shadowRoot).closeLoading();
-                    }
-                });
+                }, finish);
             }
         });
     }
@@ -99,9 +97,7 @@ class DialogForm extends HTMLElement{
         });
 
         $(this.shadowRoot.querySelector('#save')).on("click", () => {
-            if (this.closeOnSave) {
-                this.dialog.open = false;
-            }
+            if (this._submitting) return;
             const editor = this.resolveEditor();
             if (!editor || editor.length <= 0) {
                 if (this.beforeSubmit) {
