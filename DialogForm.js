@@ -57,30 +57,54 @@ class DialogForm extends HTMLElement{
                 return true;
             },
             callback: (data) => {
+                if (this._submitting) return;
                 if (this.submitUri == null){
+                    if (this.closeOnSave) this.dialog.open = false;
                     this.submitFn(data);
                     return;
                 }
 
                 this._submitting = true;
                 const save = this.shadowRoot.querySelector('#save');
-                save.disabled = true;
-                save.loading = true;
+                const disabled = save?.disabled || false;
+                const loading = save?.loading || false;
+                if (save) {
+                    save.disabled = true;
+                    save.loading = true;
+                }
                 const finish = () => {
                     this._submitting = false;
-                    save.disabled = false;
-                    save.loading = false;
-                };
-                $.request.postForm(this.submitUri, data,  (response) => {
-                    finish();
-                    if (response.code === 200) {
-                        $.toaster.success(response.msg);
-                        this.dialog.open = false;
-                        this.submitFn(data,response);
-                    } else {
-                        $.toaster.error(response.msg || '保存失败');
+                    if (save) {
+                        save.disabled = disabled;
+                        save.loading = loading;
                     }
-                }, finish);
+                    if (this.loading) {
+                        this.style.opacity = '1';
+                        $(this.shadowRoot).closeLoading();
+                    }
+                };
+                if (this.loading) {
+                    this.style.opacity = '0';
+                    $(this.shadowRoot).showLoading();
+                }
+                try {
+                    $.request.postForm(this.submitUri, data, (response) => {
+                        try {
+                            if (response?.code === 200) {
+                                $.toaster.success(response.msg);
+                                this.dialog.open = false;
+                                this.submitFn(data,response);
+                            } else {
+                                $.toaster.error(response?.msg || '保存失败');
+                            }
+                        } finally {
+                            finish();
+                        }
+                    }, finish);
+                } catch (error) {
+                    finish();
+                    throw error;
+                }
             }
         });
     }
